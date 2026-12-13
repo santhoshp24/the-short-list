@@ -1,6 +1,8 @@
 """Fetch one source and return cleaned articles. Never raises: failures come back as SourceResult.error."""
 import calendar
 import os
+import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,6 +18,8 @@ HEADLINE_MAX = 300
 SNIPPET_MAX = 500
 HN_TOP_N = 60
 HN_MIN_SCORE = 100
+SOURCE_DEADLINE_S = 90  # wall-clock limit per source, so one slow source can't eat the job's time
+ENTRY_ERRORS = (KeyError, ValueError, TypeError, AttributeError, IndexError, OverflowError)
 API_KEYS = {"guardian": "GUARDIAN_API_KEY", "currents": "CURRENTS_API_KEY"}
 
 
@@ -65,22 +69,29 @@ def _rss(cfg: SourceConfig, client: httpx.Client) -> list[Article]:
         raise FetchError("no items in feed" + (" (malformed XML)" if feed.bozo else ""))
     out = []
     for e in feed.entries:
-        parsed = e.get("published_parsed") or e.get("updated_parsed")
-        published = (
-            datetime.fromtimestamp(calendar.timegm(parsed), tz=timezone.utc) if parsed else datetime.now(timezone.utc)
-        )
-        image = None
-        for key in ("media_content", "media_thumbnail"):
-            if e.get(key):
-                image = e[key][0].get("url")
-                break
-        if not image:
-            for enc in e.get("enclosures", []):
-                if str(enc.get("type", "")).startswith("image/"):
-                    image = enc.get("href")
-                    break
-        out.append(_article(cfg, e.get("link"), e.get("title"), e.get("summary"), published, image))
+        try:
+            out.append(_rss_entry(cfg, e))
+        except ENTRY_ERRORS:
+            continue  # one malformed item must not sink the whole source
     return out
+
+
+def _rss_entry(cfg: SourceConfig, e) -> Article | None:
+    parsed = e.get("published_parsed") or e.get("updated_parsed")
+    published = (
+        datetime.fromtimestamp(calendar.timegm(parsed), tz=timezone.utc) if parsed else datetime.now(timezone.utc)
+    )
+    image = None
+    for key in ("media_content", "media_thumbnail"):
+        if e.get(key):
+            image = e[key][0].get("url")
+            break
+    if not image:
+        for enc in e.get("enclosures", []):
+            if str(enc.get("type", "")).startswith("image/"):
+                image = enc.get("href")
+                break
+    return _article(cfg, e.get("link"), e.get("title"), e.get("summary"), published, image)
 
 
 def _key(cfg: SourceConfig) -> str:
@@ -103,9 +114,12 @@ def _guardian(cfg: SourceConfig, client: httpx.Client, since: datetime) -> list[
     data = _get(client, cfg.url, params=params).json()
     out = []
     for r in data.get("response", {}).get("results", []):
-        fields = r.get("fields", {})
-        published = datetime.fromisoformat(r["webPublicationDate"].replace("Z", "+00:00"))
-        out.append(_article(cfg, r.get("webUrl"), r.get("webTitle"), fields.get("trailText"), published, fields.get("thumbnail")))
+        try:
+            fields = r.get("fields", {})
+            published = datetime.fromisoformat(r["webPublicationDate"].replace("Z", "+00:00"))
+            out.append(_article(cfg, r.get("webUrl"), r.get("webTitle"), fields.get("trailText"), published, fields.get("thumbnail")))
+        except ENTRY_ERRORS:
+            continue
     return out
 
 
@@ -113,27 +127,42 @@ def _currents(cfg: SourceConfig, client: httpx.Client) -> list[Article]:
     data = _get(client, cfg.url, params={"language": "en"}, headers={"Authorization": _key(cfg)}).json()
     out = []
     for n in data.get("news", []):
-        published = datetime.strptime(n["published"], "%Y-%m-%d %H:%M:%S %z")
-        out.append(_article(cfg, n.get("url"), n.get("title"), n.get("description"), published, n.get("image")))
+        try:
+            published = datetime.strptime(n["published"], "%Y-%m-%d %H:%M:%S %z")
+            out.append(_article(cfg, n.get("url"), n.get("title"), n.get("description"), published, n.get("image")))
+        except ENTRY_ERRORS:
+            continue
     return out
 
 
-def _hn(cfg: SourceConfig, client: httpx.Client) -> list[Article]:
+def _hn(cfg: SourceConfig, client: httpx.Client, deadline_s: float, clock: Callable[[], float]) -> list[Article]:
+    start = clock()
     ids = _get(client, f"{cfg.url}/topstories.json").json()[:HN_TOP_N]
     out = []
     for item_id in ids:
+        if clock() - start > deadline_s:
+            break  # keep what we have rather than run past the time limit
         try:
             item = _get(client, f"{cfg.url}/item/{item_id}.json").json()
         except FetchError:
             continue
         if not item or item.get("type") != "story" or not item.get("url") or item.get("score", 0) < HN_MIN_SCORE:
             continue
-        published = datetime.fromtimestamp(item["time"], tz=timezone.utc)
-        out.append(_article(cfg, item["url"], item.get("title"), "", published, None))
+        try:
+            published = datetime.fromtimestamp(item["time"], tz=timezone.utc)
+            out.append(_article(cfg, item["url"], item.get("title"), "", published, None))
+        except ENTRY_ERRORS:
+            continue
     return out
 
 
-def fetch_source(cfg: SourceConfig, client: httpx.Client, since: datetime) -> SourceResult:
+def fetch_source(
+    cfg: SourceConfig,
+    client: httpx.Client,
+    since: datetime,
+    deadline_s: float = SOURCE_DEADLINE_S,
+    clock: Callable[[], float] = time.monotonic,
+) -> SourceResult:
     try:
         if cfg.kind == "rss":
             items = _rss(cfg, client)
@@ -142,7 +171,7 @@ def fetch_source(cfg: SourceConfig, client: httpx.Client, since: datetime) -> So
         elif cfg.kind == "currents":
             items = _currents(cfg, client)
         elif cfg.kind == "hn":
-            items = _hn(cfg, client)
+            items = _hn(cfg, client, deadline_s, clock)
         else:
             raise FetchError(f"unknown kind {cfg.kind}")
     except FetchError as exc:

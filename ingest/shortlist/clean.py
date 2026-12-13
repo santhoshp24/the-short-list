@@ -6,6 +6,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 TRACKING_PARAMS = {"fbclid", "gclid", "mc_cid", "mc_eid", "ref", "cmpid"}
 _SKIP_TAGS = {"script", "style", "noscript", "template"}
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
 class _TextExtractor(HTMLParser):
@@ -34,10 +35,10 @@ def clean_text(raw: str | None, max_len: int) -> str:
     if not raw:
         return ""
     parser = _TextExtractor()
-    parser.feed(raw)
+    parser.feed(_CONTROL.sub("", raw))
     parser.close()
     text = html.unescape("".join(parser.parts))
-    text = re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s+", " ", _CONTROL.sub("", text)).strip()
     if len(text) <= max_len:
         return text
     cut = text[: max_len - 1]
@@ -47,7 +48,7 @@ def clean_text(raw: str | None, max_len: int) -> str:
 
 
 def is_safe_url(url: str | None) -> bool:
-    if not url:
+    if not url or any(ord(ch) < 32 or ord(ch) == 127 for ch in url):
         return False
     parts = urlsplit(url.strip())
     return parts.scheme == "https" and bool(parts.netloc)

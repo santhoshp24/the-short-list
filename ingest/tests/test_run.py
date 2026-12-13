@@ -126,3 +126,40 @@ def test_logs_have_no_secrets(db_url, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert "sekret123" not in captured.out + captured.err
     assert _count(db_url, "select count(*) from sources where last_error like '%sekret123%'") == 0
+
+
+class BrokenEmbedder:
+    def embed(self, texts):
+        raise RuntimeError("model unavailable")
+
+
+@respx.mock
+def test_source_status_saved_even_if_storing_articles_fails(db_url):
+    import pytest
+
+    respx.get(FEED_A.url).mock(return_value=httpx.Response(200, text=rss(A_ITEMS)))
+    with httpx.Client() as client, pytest.raises(RuntimeError):
+        run_ingest(db_url, [FEED_A], client, BrokenEmbedder(), NOW)
+    assert _count(db_url, "select count(*) from sources where id = 'feed-a' and last_success_at is not null") == 1
+
+
+@respx.mock
+def test_story_last_updated_is_newest_article_time(db_url):
+    respx.get(FEED_A.url).mock(return_value=httpx.Response(200, text=rss(A_ITEMS)))
+    _run(db_url, [FEED_A])
+    q = ("select s.last_updated from stories s join articles a on a.story_id = s.id "
+         "where a.url = 'https://a.example.com/gulf'")
+    with psycopg.connect(db_url) as c:
+        assert c.execute(q).fetchone()[0] == datetime(2026, 12, 13, 6, 0, tzinfo=timezone.utc)
+    respx.get(FEED_B.url).mock(return_value=httpx.Response(200, text=rss(B_ITEMS)))
+    _run(db_url, [FEED_A, FEED_B])
+    with psycopg.connect(db_url) as c:
+        assert c.execute(q).fetchone()[0] == datetime(2026, 12, 13, 8, 0, tzinfo=timezone.utc)
+
+
+@respx.mock
+def test_future_dated_article_does_not_push_story_ahead_of_now(db_url):
+    future = [("From the future", "https://a.example.com/future", "Mon, 14 Dec 2026 12:00:00 +0000")]
+    respx.get(FEED_A.url).mock(return_value=httpx.Response(200, text=rss(future)))
+    _run(db_url, [FEED_A])
+    assert _count(db_url, "select count(*) from stories where last_updated > '2026-12-13T12:00:00Z'") == 0

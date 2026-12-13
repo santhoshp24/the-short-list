@@ -1,4 +1,5 @@
 import "server-only";
+import { cursorFilter, decodeCursor } from "@/lib/cursor";
 import type { TopicSlug } from "@/lib/topics";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -34,16 +35,18 @@ export type StoryWithArticles = Omit<StoryRow, "leadSource" | "snippet" | "paywa
 
 type RawArticle = { id: string; headline: string; url: string; snippet: string; published_at: string; sources: SourceRef };
 
-/** Newest stories first, optionally for one topic. `cursor` is the last_updated of the previous page's last story. */
+/** Newest stories first, optionally for one topic. `cursor` comes from encodeCursor() on the previous page's last story. */
 export async function listStories(topic: TopicSlug | null, cursor?: string): Promise<StoryRow[]> {
   const supabase = await createServerSupabase();
   let query = supabase
     .from("stories")
     .select("id, topic, headline, outlet_count, last_updated, articles(snippet, published_at, sources(name, paywalled))")
     .order("last_updated", { ascending: false })
+    .order("id", { ascending: false })
     .limit(PAGE_SIZE);
   if (topic) query = query.eq("topic", topic);
-  if (cursor && !Number.isNaN(Date.parse(cursor))) query = query.lt("last_updated", cursor);
+  const after = decodeCursor(cursor);
+  if (after) query = query.or(cursorFilter(after));
   const { data, error } = await query;
   if (error) throw new Error("Could not load stories");
   return (data ?? []).map((s) => {

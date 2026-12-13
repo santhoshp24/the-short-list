@@ -114,3 +114,29 @@ def test_load_sources_reads_yaml():
     topics = {"world", "india", "business", "ai-tech", "data-bi", "science", "cricket", "culture"}
     assert all(s.default_topic in topics for s in sources)
     assert all(s.kind in {"rss", "guardian", "currents", "hn"} for s in sources)
+
+
+@respx.mock
+def test_hn_stops_at_deadline():
+    cfg = SourceConfig("hn", "Hacker News", "hn", "https://hacker-news.firebaseio.com/v0", "ai-tech")
+    respx.get(f"{cfg.url}/topstories.json").mock(return_value=httpx.Response(200, json=[101, 101, 101, 101]))
+    item = json.loads((FIX / "hn_items.json").read_text())["101"]
+    route = respx.get(f"{cfg.url}/item/101.json").mock(return_value=httpx.Response(200, json=item))
+    ticks = iter([0, 10, 70, 80, 90, 100])
+    res = fetch_source(cfg, _client(), SINCE, deadline_s=60, clock=lambda: next(ticks))
+    assert route.call_count == 1
+    assert len(res.articles) == 1 and res.error is None
+
+
+@respx.mock
+def test_one_bad_entry_does_not_fail_source(monkeypatch):
+    monkeypatch.setenv("CURRENTS_API_KEY", "k")
+    cfg = SourceConfig("currents", "Currents", "currents", "https://api.currentsapi.services/v1/latest-news", "world")
+    payload = {"news": [
+        {"title": "Good", "description": "", "url": "https://a.example.org/good", "image": None, "published": "2026-12-13 02:00:00 +0000"},
+        {"title": "Bad date", "description": "", "url": "https://a.example.org/bad", "image": None, "published": "yesterday"},
+    ]}
+    respx.get(cfg.url).mock(return_value=httpx.Response(200, json=payload))
+    res = fetch_source(cfg, _client(), SINCE)
+    assert res.error is None
+    assert [a.headline for a in res.articles] == ["Good"]

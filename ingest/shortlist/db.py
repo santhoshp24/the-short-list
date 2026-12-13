@@ -95,7 +95,7 @@ def insert_articles_and_stories(
     for story_id in touched:
         conn.execute(
             """update stories s set
-                 last_updated = %s,
+                 last_updated = least(%s, (select max(a.published_at) from articles a where a.story_id = s.id)),
                  outlet_count = (select count(distinct so.name) from articles a join sources so on so.id = a.source_id
                                  where a.story_id = s.id),
                  headline = (select a.headline from articles a where a.story_id = s.id

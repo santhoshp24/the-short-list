@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StoryCard } from "@/components/StoryCard";
+import { encodeCursor } from "@/lib/cursor";
 import { PAGE_SIZE, type StoryRow } from "@/lib/queries";
 
 export function StoryFeed({ stories, basePath }: { stories: StoryRow[]; basePath: string }) {
@@ -22,7 +23,7 @@ export function StoryFeed({ stories, basePath }: { stories: StoryRow[]; basePath
       {stories.length === PAGE_SIZE && (
         <div className="mt-8 flex justify-center">
           <Link
-            href={`${basePath}?cursor=${encodeURIComponent(last.lastUpdated)}`}
+            href={`${basePath}?cursor=${encodeURIComponent(encodeCursor(last.lastUpdated, last.id))}`}
             className="inline-flex h-11 items-center rounded-xl bg-surface px-5 font-semibold ring-1 ring-line hover:ring-primary"
           >
             Older stories

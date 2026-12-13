@@ -34,3 +34,11 @@ def test_is_safe_url():
     assert is_safe_url("https://x.com/i.jpg")
     assert not is_safe_url("data:image/png;base64,AA")
     assert not is_safe_url("http://x.com/i.jpg")
+
+
+def test_clean_text_strips_nul_and_control_characters():
+    assert clean_text("a\x00b\x07c\td", 500) == "abc d"
+
+
+def test_canonical_url_rejects_control_characters():
+    assert canonical_url("https://x.com/a\x00b") is None

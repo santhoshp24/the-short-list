@@ -41,6 +41,7 @@ def run_ingest(
             print(f"{cfg.id:22} {'ok  ' if error is None else 'FAIL'} {len(result.articles):4} {error or ''}")
             for a in result.articles:
                 fresh.setdefault(a.url, a)
+        conn.commit()  # source status survives even if storing articles fails later
         seen = db.known_urls(conn, list(fresh))
         new = [a for url, a in fresh.items() if url not in seen]
         inserted = 0

@@ -12,9 +12,8 @@ describe("security headers", () => {
     expect(map["Permissions-Policy"]).toContain("camera=()");
   });
 
-  it("only loads remote images over https", () => {
-    const patterns = nextConfig.images?.remotePatterns ?? [];
-    expect(patterns.length).toBeGreaterThan(0);
-    expect(patterns.every((p) => typeof p === "object" && p.protocol === "https")).toBe(true);
+  it("does not offer an image proxy for arbitrary hosts", () => {
+    expect(nextConfig.images?.remotePatterns ?? []).toEqual([]);
+    expect(nextConfig.images?.unoptimized).toBe(true);
   });
 });

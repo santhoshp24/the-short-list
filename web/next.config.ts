@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
-    // Article images are fetched by the site, so the reader's browser never contacts the publisher directly.
-    remotePatterns: [{ protocol: "https", hostname: "**" }],
+    // No image proxy until a later phase needs images; then list specific publisher hosts here.
+    unoptimized: true,
   },
   async headers() {
     return [
