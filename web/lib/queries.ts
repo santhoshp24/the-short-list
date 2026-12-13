@@ -1,0 +1,96 @@
+import "server-only";
+import type { TopicSlug } from "@/lib/topics";
+import { createServerSupabase } from "@/lib/supabase/server";
+
+export const PAGE_SIZE = 30;
+
+type SourceRef = { name: string; paywalled: boolean } | null;
+
+export type StoryRow = {
+  id: string;
+  topic: TopicSlug;
+  headline: string;
+  outletCount: number;
+  lastUpdated: string;
+  leadSource: string;
+  snippet: string;
+  paywalled: boolean;
+};
+
+export type StoryArticle = {
+  id: string;
+  headline: string;
+  url: string;
+  snippet: string;
+  publishedAt: string;
+  source: string;
+  paywalled: boolean;
+};
+
+export type StoryWithArticles = Omit<StoryRow, "leadSource" | "snippet" | "paywalled"> & {
+  firstSeen: string;
+  articles: StoryArticle[];
+};
+
+type RawArticle = { id: string; headline: string; url: string; snippet: string; published_at: string; sources: SourceRef };
+
+/** Newest stories first, optionally for one topic. `cursor` is the last_updated of the previous page's last story. */
+export async function listStories(topic: TopicSlug | null, cursor?: string): Promise<StoryRow[]> {
+  const supabase = await createServerSupabase();
+  let query = supabase
+    .from("stories")
+    .select("id, topic, headline, outlet_count, last_updated, articles(snippet, published_at, sources(name, paywalled))")
+    .order("last_updated", { ascending: false })
+    .limit(PAGE_SIZE);
+  if (topic) query = query.eq("topic", topic);
+  if (cursor && !Number.isNaN(Date.parse(cursor))) query = query.lt("last_updated", cursor);
+  const { data, error } = await query;
+  if (error) throw new Error("Could not load stories");
+  return (data ?? []).map((s) => {
+    const articles = ((s.articles ?? []) as unknown as Omit<RawArticle, "id" | "headline" | "url">[]).sort(
+      (a, b) => a.published_at.localeCompare(b.published_at),
+    );
+    const lead = articles[0];
+    return {
+      id: s.id,
+      topic: s.topic as TopicSlug,
+      headline: s.headline,
+      outletCount: s.outlet_count,
+      lastUpdated: s.last_updated,
+      leadSource: lead?.sources?.name ?? "",
+      snippet: lead?.snippet ?? "",
+      paywalled: articles.some((a) => a.sources?.paywalled),
+    };
+  });
+}
+
+export async function getStory(id: string): Promise<StoryWithArticles | null> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("stories")
+    .select("id, topic, headline, outlet_count, last_updated, first_seen, articles(id, headline, url, snippet, published_at, sources(name, paywalled))")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("Could not load story");
+  if (!data) return null;
+  const articles = ((data.articles ?? []) as unknown as RawArticle[])
+    .map((a) => ({
+      id: a.id,
+      headline: a.headline,
+      url: a.url,
+      snippet: a.snippet,
+      publishedAt: a.published_at,
+      source: a.sources?.name ?? "",
+      paywalled: Boolean(a.sources?.paywalled),
+    }))
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  return {
+    id: data.id,
+    topic: data.topic as TopicSlug,
+    headline: data.headline,
+    outletCount: data.outlet_count,
+    lastUpdated: data.last_updated,
+    firstSeen: data.first_seen,
+    articles,
+  };
+}

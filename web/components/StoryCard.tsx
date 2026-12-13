@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { Icon } from "@/components/Icon";
+import { TopicTag } from "@/components/TopicTag";
+import type { StoryRow } from "@/lib/queries";
+import { ICONS, topicBySlug } from "@/lib/topics";
+import { timeAgoIST } from "@/lib/time";
+
+export function StoryCard({ story, now }: { story: StoryRow; now: Date }) {
+  const color = topicBySlug(story.topic)?.color ?? "#D8DEE9";
+  const others = story.outletCount - 1;
+  return (
+    <article className="flex flex-col overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
+      <div className="h-2" style={{ background: color }} />
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <TopicTag topic={story.topic} />
+          {story.paywalled && (
+            <span className="rounded-full bg-yellow px-2 py-0.5 text-[11px] font-bold text-ink">Subscriber</span>
+          )}
+        </div>
+        <h2 className="font-display text-xl font-bold leading-snug">
+          <Link href={`/story/${story.id}`} className="hover:text-primary">
+            {story.headline}
+          </Link>
+        </h2>
+        {story.snippet && <p className="line-clamp-3 text-sm leading-relaxed text-ink-2">{story.snippet}</p>}
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+          <span>
+            {story.leadSource}
+            {others > 0 ? ` and ${others} more` : ""}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Icon d={ICONS.clock} size={14} />
+            {timeAgoIST(new Date(story.lastUpdated), now)}
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+}
