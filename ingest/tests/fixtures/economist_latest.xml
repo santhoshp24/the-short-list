@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+<title>Sample feed</title>
+<item>
+  <title>Ports brace for &lt;b&gt;longer&lt;/b&gt; routes</title>
+  <link>https://www.example-news.com/briefing/2026/12/13/ports-brace?utm_source=rss&amp;utm_medium=feed</link>
+  <description>&lt;p&gt;Shipping lines &amp;amp; insurers adjust.&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;</description>
+  <pubDate>Sun, 13 Dec 2026 06:00:00 +0000</pubDate>
+  <media:content url="https://cdn.example-news.com/img/ports.jpg" medium="image"/>
+</item>
+<item>
+  <title>Central banks hold rates</title>
+  <link>https://www.example-news.com/finance/2026/12/13/rates-hold</link>
+  <description>A pause into next year.</description>
+  <pubDate>Sun, 13 Dec 2026 04:30:00 +0000</pubDate>
+</item>
+<item>
+  <title>Insecure link item</title>
+  <link>http://www.example-news.com/insecure</link>
+  <description>Should be dropped.</description>
+  <pubDate>Sun, 13 Dec 2026 05:00:00 +0000</pubDate>
+</item>
+<item>
+  <title>Old story</title>
+  <link>https://www.example-news.com/old</link>
+  <description>Too old.</description>
+  <pubDate>Mon, 30 Nov 2026 05:00:00 +0000</pubDate>
+</item>
+</channel>
+</rss>

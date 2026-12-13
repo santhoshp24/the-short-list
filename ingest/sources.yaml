@@ -1,0 +1,24 @@
+# Sources for The Short List. default_topic is used until Claude labels topics (Phase 2).
+# Topics: world, india, business, ai-tech, data-bi, science, cricket, culture
+sources:
+  - {id: economist-latest, name: The Economist, kind: rss, url: "https://www.economist.com/latest/rss.xml", default_topic: world, paywalled: true}
+  - {id: economist-leaders, name: The Economist, kind: rss, url: "https://www.economist.com/leaders/rss.xml", default_topic: world, paywalled: true}
+  - {id: economist-asia, name: The Economist, kind: rss, url: "https://www.economist.com/asia/rss.xml", default_topic: world, paywalled: true}
+  - {id: economist-mea, name: The Economist, kind: rss, url: "https://www.economist.com/middle-east-and-africa/rss.xml", default_topic: world, paywalled: true}
+  - {id: economist-finance, name: The Economist, kind: rss, url: "https://www.economist.com/finance-and-economics/rss.xml", default_topic: business, paywalled: true}
+  - {id: economist-science, name: The Economist, kind: rss, url: "https://www.economist.com/science-and-technology/rss.xml", default_topic: science, paywalled: true}
+  - {id: bbc-world, name: BBC News, kind: rss, url: "https://feeds.bbci.co.uk/news/world/rss.xml", default_topic: world}
+  - {id: aljazeera, name: Al Jazeera, kind: rss, url: "https://www.aljazeera.com/xml/rss/all.xml", default_topic: world}
+  - {id: guardian, name: The Guardian, kind: guardian, url: "https://content.guardianapis.com/search", default_topic: world}
+  - {id: currents, name: Currents, kind: currents, url: "https://api.currentsapi.services/v1/latest-news", default_topic: world}
+  - {id: the-hindu, name: The Hindu, kind: rss, url: "https://www.thehindu.com/news/national/feeder/default.rss", default_topic: india}
+  - {id: indian-express, name: The Indian Express, kind: rss, url: "https://indianexpress.com/section/india/feed/", default_topic: india}
+  - {id: gnews-delimitation, name: Google News, kind: rss, url: "https://news.google.com/rss/search?q=delimitation&hl=en-IN&gl=IN&ceid=IN:en", default_topic: india}
+  - {id: the-verge, name: The Verge, kind: rss, url: "https://www.theverge.com/rss/index.xml", default_topic: ai-tech}
+  - {id: techcrunch, name: TechCrunch, kind: rss, url: "https://techcrunch.com/feed/", default_topic: ai-tech}
+  - {id: ars-technica, name: Ars Technica, kind: rss, url: "https://feeds.arstechnica.com/arstechnica/index", default_topic: ai-tech}
+  - {id: hacker-news, name: Hacker News, kind: hn, url: "https://hacker-news.firebaseio.com/v0", default_topic: ai-tech}
+  - {id: fabric-blog, name: Microsoft Fabric Blog, kind: rss, url: "https://community.fabric.microsoft.com/t5/s/rss/board?board.id=fbc_fabricupdatesblogs", default_topic: data-bi}
+  - {id: powerbi-blog, name: Power BI Blog, kind: rss, url: "https://community.fabric.microsoft.com/t5/s/rss/board?board.id=fbc_pbiupdatesblog", default_topic: data-bi}
+  - {id: gnews-data-eng, name: Google News, kind: rss, url: "https://news.google.com/rss/search?q=Snowflake+OR+dbt+data+engineering&hl=en-IN&gl=IN&ceid=IN:en", default_topic: data-bi}
+  - {id: espncricinfo, name: ESPNcricinfo, kind: rss, url: "https://www.cricinfo.com/rss/content/story/feeds/0.xml", default_topic: cricket}

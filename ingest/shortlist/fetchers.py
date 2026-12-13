@@ -1,0 +1,153 @@
+"""Fetch one source and return cleaned articles. Never raises: failures come back as SourceResult.error."""
+import calendar
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+import feedparser
+import httpx
+import yaml
+
+from shortlist.clean import canonical_url, clean_text, is_safe_url
+from shortlist.models import Article, SourceConfig, SourceResult
+
+USER_AGENT = "TheShortList/1.0 (+personal reader)"
+HEADLINE_MAX = 300
+SNIPPET_MAX = 500
+HN_TOP_N = 60
+HN_MIN_SCORE = 100
+API_KEYS = {"guardian": "GUARDIAN_API_KEY", "currents": "CURRENTS_API_KEY"}
+
+
+class FetchError(Exception):
+    """A failure whose message is safe to store and log."""
+
+
+def make_client() -> httpx.Client:
+    return httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT}, follow_redirects=True)
+
+
+def load_sources(path: Path) -> list[SourceConfig]:
+    data = yaml.safe_load(Path(path).read_text())
+    return [SourceConfig(**entry) for entry in data["sources"]]
+
+
+def _article(cfg, url, headline, snippet, published, image) -> Article | None:
+    clean_url = canonical_url(url)
+    title = clean_text(headline, HEADLINE_MAX)
+    if not clean_url or not title:
+        return None
+    return Article(
+        source_id=cfg.id,
+        url=clean_url,
+        headline=title,
+        snippet=clean_text(snippet, SNIPPET_MAX),
+        published_at=published,
+        image_url=image if is_safe_url(image) else None,
+    )
+
+
+def _get(client: httpx.Client, url: str, **kwargs) -> httpx.Response:
+    try:
+        resp = client.get(url, **kwargs)
+    except httpx.TimeoutException:
+        raise FetchError("timeout")
+    except httpx.HTTPError as exc:
+        raise FetchError(f"network error: {type(exc).__name__}")
+    if resp.status_code != 200:
+        raise FetchError(f"HTTP {resp.status_code}")
+    return resp
+
+
+def _rss(cfg: SourceConfig, client: httpx.Client) -> list[Article]:
+    feed = feedparser.parse(_get(client, cfg.url).content)
+    if not feed.entries:
+        raise FetchError("no items in feed" + (" (malformed XML)" if feed.bozo else ""))
+    out = []
+    for e in feed.entries:
+        parsed = e.get("published_parsed") or e.get("updated_parsed")
+        published = (
+            datetime.fromtimestamp(calendar.timegm(parsed), tz=timezone.utc) if parsed else datetime.now(timezone.utc)
+        )
+        image = None
+        for key in ("media_content", "media_thumbnail"):
+            if e.get(key):
+                image = e[key][0].get("url")
+                break
+        if not image:
+            for enc in e.get("enclosures", []):
+                if str(enc.get("type", "")).startswith("image/"):
+                    image = enc.get("href")
+                    break
+        out.append(_article(cfg, e.get("link"), e.get("title"), e.get("summary"), published, image))
+    return out
+
+
+def _key(cfg: SourceConfig) -> str:
+    name = API_KEYS[cfg.kind]
+    value = os.environ.get(name)
+    if not value:
+        raise FetchError(f"{name} is not set")
+    return value
+
+
+def _guardian(cfg: SourceConfig, client: httpx.Client, since: datetime) -> list[Article]:
+    params = {
+        "api-key": _key(cfg),
+        "section": "world|technology|business|science",
+        "show-fields": "trailText,thumbnail",
+        "page-size": 50,
+        "order-by": "newest",
+        "from-date": since.date().isoformat(),
+    }
+    data = _get(client, cfg.url, params=params).json()
+    out = []
+    for r in data.get("response", {}).get("results", []):
+        fields = r.get("fields", {})
+        published = datetime.fromisoformat(r["webPublicationDate"].replace("Z", "+00:00"))
+        out.append(_article(cfg, r.get("webUrl"), r.get("webTitle"), fields.get("trailText"), published, fields.get("thumbnail")))
+    return out
+
+
+def _currents(cfg: SourceConfig, client: httpx.Client) -> list[Article]:
+    data = _get(client, cfg.url, params={"language": "en"}, headers={"Authorization": _key(cfg)}).json()
+    out = []
+    for n in data.get("news", []):
+        published = datetime.strptime(n["published"], "%Y-%m-%d %H:%M:%S %z")
+        out.append(_article(cfg, n.get("url"), n.get("title"), n.get("description"), published, n.get("image")))
+    return out
+
+
+def _hn(cfg: SourceConfig, client: httpx.Client) -> list[Article]:
+    ids = _get(client, f"{cfg.url}/topstories.json").json()[:HN_TOP_N]
+    out = []
+    for item_id in ids:
+        try:
+            item = _get(client, f"{cfg.url}/item/{item_id}.json").json()
+        except FetchError:
+            continue
+        if not item or item.get("type") != "story" or not item.get("url") or item.get("score", 0) < HN_MIN_SCORE:
+            continue
+        published = datetime.fromtimestamp(item["time"], tz=timezone.utc)
+        out.append(_article(cfg, item["url"], item.get("title"), "", published, None))
+    return out
+
+
+def fetch_source(cfg: SourceConfig, client: httpx.Client, since: datetime) -> SourceResult:
+    try:
+        if cfg.kind == "rss":
+            items = _rss(cfg, client)
+        elif cfg.kind == "guardian":
+            items = _guardian(cfg, client, since)
+        elif cfg.kind == "currents":
+            items = _currents(cfg, client)
+        elif cfg.kind == "hn":
+            items = _hn(cfg, client)
+        else:
+            raise FetchError(f"unknown kind {cfg.kind}")
+    except FetchError as exc:
+        return SourceResult(cfg.id, [], str(exc))
+    except Exception as exc:  # malformed payloads must not stop the run
+        return SourceResult(cfg.id, [], f"parse error: {type(exc).__name__}")
+    articles = [a for a in items if a is not None and a.published_at >= since]
+    return SourceResult(cfg.id, articles, None)
