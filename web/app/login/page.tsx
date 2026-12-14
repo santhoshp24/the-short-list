@@ -1,4 +1,4 @@
-import { sendMagicLink } from "./actions";
+import { signIn } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -12,14 +12,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </p>
         {params.denied ? (
           <p className="mt-4 text-sm text-ink-2" role="alert">This site is private.</p>
-        ) : params.sent ? (
-          <p className="mt-4 text-sm text-ink-2" role="status">
-            If that email can sign in, a link is on its way. Check your inbox.
-          </p>
+        ) : params.error ? (
+          <p className="mt-4 text-sm text-ink-2" role="alert">Email or password is incorrect.</p>
         ) : (
-          <p className="mt-4 text-sm text-muted">Sign in with your email. We will send you a one-time link.</p>
+          <p className="mt-4 text-sm text-muted">Sign in to see today&apos;s news.</p>
         )}
-        <form action={sendMagicLink} className="mt-6 flex flex-col gap-3">
+        <form action={signIn} className="mt-6 flex flex-col gap-3">
           <label htmlFor="email" className="text-sm font-semibold">Email</label>
           <input
             id="email"
@@ -29,8 +27,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             autoComplete="email"
             className="h-11 rounded-xl border border-line bg-ground px-3 text-base"
           />
+          <label htmlFor="password" className="text-sm font-semibold">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            className="h-11 rounded-xl border border-line bg-ground px-3 text-base"
+          />
           <button type="submit" className="h-11 rounded-xl bg-primary font-semibold text-white hover:bg-primary-2">
-            Send sign-in link
+            Sign in
           </button>
         </form>
       </div>

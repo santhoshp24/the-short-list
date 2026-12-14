@@ -1,6 +1,6 @@
 # The Short List
 
-A private news site: the day's news from RSS feeds and open news APIs, grouped into stories and sorted by topic. Only your email can sign in.
+A private news site: the day's news from RSS feeds and open news APIs, grouped into stories and sorted by topic. Only your account can sign in, with email and password.
 
 - `ingest/` runs every 2 hours on GitHub Actions. It fetches sources, cleans and de-duplicates articles, groups them into stories and writes them to Supabase.
 - `web/` is the site (Next.js, hosted on Vercel). It reads from Supabase with row-level security.
@@ -21,8 +21,8 @@ Do these in order. Keep every key and password out of chat, email and the code.
    insert into allowed_users (email) values ('you@example.com');
    ```
 4. **Authentication → Sign In / Providers**: turn **off** "Allow new users to sign up". Keep **Email** enabled.
-5. **Authentication → Users → Add user → Create new user**: add your email (tick "Auto confirm"). The site never creates accounts, so this is the only account that will exist.
-6. **Authentication → URL Configuration**: set **Site URL** to your Vercel address (step 3 gives it; come back to this), and add `https://YOUR-SITE.vercel.app/auth/callback` under **Redirect URLs**.
+5. **Authentication → Users → Add user → Create new user**: enter your email and a strong password, and tick "Auto confirm". The site never creates accounts, so this is the only account that will exist. (To change the password later, delete the user and create it again, or use a password manager to generate a new one and repeat this step.)
+6. **Authentication → URL Configuration**: set **Site URL** to your Vercel address (step 3 gives it).
 7. Note these for later:
    - **Project URL** and the **anon / publishable key** (Project Settings → API). These two are safe to put in Vercel.
    - The **Session pooler** connection string (Connect → Session pooler), with your database password filled in. This one is secret: it goes only into GitHub. Use the session pooler, not the direct connection, because GitHub's runners can't reach the direct IPv6 address.
@@ -41,9 +41,8 @@ Do these in order. Keep every key and password out of chat, email and the code.
    | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon / publishable key |
    | `ALLOWED_EMAIL` | your email |
-   | `SITE_URL` | your Vercel address, e.g. `https://the-short-list.vercel.app` |
 3. Deploy. Then **Settings → Deployment Protection**: turn on **Vercel Authentication** for preview deployments.
-4. Go back to Supabase step 1.6 and fill in the Site URL and Redirect URL with this address.
+4. Go back to Supabase step 1.6 and fill in the Site URL with this address.
 
 Never add the database connection string or any `service_role` key to Vercel.
 
@@ -62,8 +61,8 @@ Also turn on **Settings → Code security → Secret scanning** and **Dependabot
 ### 5. First run
 
 1. **Actions → Ingest news → Run workflow.** The log lists every source as `ok` or `FAIL` with a count. A failing source doesn't stop the others; fix or remove it in `ingest/sources.yaml`.
-2. Open your Vercel address, enter your email and click the link that arrives. You should see stories under each topic tab.
-3. Try signing in with a different email: no link should arrive, and the site stays locked.
+2. Open your Vercel address and sign in with your email and password. You should see stories under each topic tab.
+3. Try a different email or a wrong password: you see "Email or password is incorrect." and the site stays locked.
 
 After that, the job runs by itself every 2 hours.
 
