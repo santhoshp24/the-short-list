@@ -1,6 +1,6 @@
 export type TopicSlug = "world" | "india" | "business" | "ai-tech" | "data-bi" | "science" | "cricket" | "culture";
 
-export type Topic = { slug: TopicSlug; label: string; color: string; icon: string };
+export type Topic = { slug: TopicSlug; label: string; short: string; color: string; icon: string };
 
 /** Icon paths are 24x24 strokes, the same set as the approved mockup. */
 export const ICONS = {
@@ -17,17 +17,19 @@ export const ICONS = {
   news: "M4 4h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-4 0M8 8h5M8 12h5M8 16h3",
   search: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4",
   back: "M15 6l-6 6 6 6",
+  target: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z",
+  arrow: "M5 12h14M13 6l6 6-6 6",
 } as const;
 
 export const TOPICS: Topic[] = [
-  { slug: "world", label: "World & Geopolitics", color: "#D9959B", icon: ICONS.globe },
-  { slug: "india", label: "India", color: "#EBCB8B", icon: ICONS.flag },
-  { slug: "business", label: "Business & Economy", color: "#DBA28A", icon: ICONS.trend },
-  { slug: "ai-tech", label: "AI & Tech", color: "#88C0D0", icon: ICONS.chip },
-  { slug: "data-bi", label: "Data & BI", color: "#8FBCBB", icon: ICONS.bars },
-  { slug: "science", label: "Science", color: "#C4A6BE", icon: ICONS.flask },
-  { slug: "cricket", label: "Cricket & Sports", color: "#A3BE8C", icon: ICONS.ball },
-  { slug: "culture", label: "Culture", color: "#D4C4B0", icon: ICONS.book },
+  { slug: "world", short: "World", label: "World & Geopolitics", color: "#D9959B", icon: ICONS.globe },
+  { slug: "india", short: "India", label: "India", color: "#EBCB8B", icon: ICONS.flag },
+  { slug: "business", short: "Business", label: "Business & Economy", color: "#DBA28A", icon: ICONS.trend },
+  { slug: "ai-tech", short: "AI & Tech", label: "AI & Tech", color: "#88C0D0", icon: ICONS.chip },
+  { slug: "data-bi", short: "Data & BI", label: "Data & BI", color: "#8FBCBB", icon: ICONS.bars },
+  { slug: "science", short: "Science", label: "Science", color: "#C4A6BE", icon: ICONS.flask },
+  { slug: "cricket", short: "Cricket", label: "Cricket & Sports", color: "#A3BE8C", icon: ICONS.ball },
+  { slug: "culture", short: "Culture", label: "Culture", color: "#D4C4B0", icon: ICONS.book },
 ];
 
 export function topicBySlug(slug: string): Topic | undefined {
