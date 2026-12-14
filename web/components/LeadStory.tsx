@@ -9,7 +9,7 @@ export function LeadStory({ story, now }: { story: StoryRow; now: Date }) {
   return (
     <Link
       href={`/story/${story.id}`}
-      className="group relative flex h-full flex-col gap-5 overflow-hidden rounded-3xl bg-primary p-7 text-white shadow-sm sm:p-9"
+      className="group relative flex h-full flex-col transition hover:shadow-lg active:scale-[0.99] gap-5 overflow-hidden rounded-3xl bg-primary p-7 text-white shadow-sm sm:p-9"
     >
       <span aria-hidden="true" className="absolute -right-16 -top-16 h-60 w-60 rounded-full bg-primary-2" />
       <span aria-hidden="true" className="absolute right-12 top-10 hidden h-8 w-8 rounded-full bg-yellow sm:block" />

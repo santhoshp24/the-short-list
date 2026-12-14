@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { LeadStory } from "@/components/LeadStory";
 import { SectionHeader } from "@/components/SectionHeader";
-import { SiteHeader } from "@/components/SiteHeader";
 import { StoryFeed } from "@/components/StoryFeed";
 import { PAGE_SIZE, listStories } from "@/lib/queries";
 import { requireUser } from "@/lib/supabase/server";
@@ -25,7 +24,6 @@ export default async function TopicPage({
   const rest = cursor ? stories : stories.slice(1);
   return (
     <>
-      <SiteHeader active={topic.slug} />
       <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:px-8">
         <SectionHeader title={topic.label} icon={topic.icon} accent={topic.color} subtitle="Newest first" />
         {stories.length === 0 && (

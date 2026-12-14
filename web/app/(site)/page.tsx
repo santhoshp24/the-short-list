@@ -1,7 +1,6 @@
 import { LeadStory } from "@/components/LeadStory";
 import { MostCovered } from "@/components/MostCovered";
 import { SectionHeader } from "@/components/SectionHeader";
-import { SiteHeader } from "@/components/SiteHeader";
 import { StoryCard } from "@/components/StoryCard";
 import { buildFrontPage } from "@/lib/frontpage";
 import { listMostCovered, listStories } from "@/lib/queries";
@@ -21,7 +20,6 @@ export default async function Home() {
 
   return (
     <>
-      <SiteHeader active={null} />
       <main className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-8 sm:px-8">
         {!page.lead ? (
           <p className="rounded-2xl bg-surface p-8 text-center text-muted ring-1 ring-line">
