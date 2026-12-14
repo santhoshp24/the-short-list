@@ -9,7 +9,7 @@ export function StoryCard({ story, now }: { story: StoryRow; now: Date }) {
   const color = topicBySlug(story.topic)?.color ?? "#D8DEE9";
   const others = story.outletCount - 1;
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary-2 active:translate-y-0 active:scale-[0.99]">
       <div className="h-2" style={{ background: color }} />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -19,7 +19,7 @@ export function StoryCard({ story, now }: { story: StoryRow; now: Date }) {
           )}
         </div>
         <h2 className="font-display text-xl font-bold leading-snug">
-          <Link href={`/story/${story.id}`} className="hover:text-primary">
+          <Link href={`/story/${story.id}`} className="after:absolute after:inset-0 group-hover:text-primary">
             {story.headline}
           </Link>
         </h2>

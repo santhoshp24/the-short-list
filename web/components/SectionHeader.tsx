@@ -27,7 +27,7 @@ export function SectionHeader({
         </div>
       </div>
       {href && (
-        <Link href={href} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+        <Link href={href} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary transition hover:bg-soft active:scale-[0.97]">
           See all
           <Icon d={ICONS.arrow} size={15} />
         </Link>

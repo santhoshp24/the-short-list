@@ -21,10 +21,10 @@ export function MostCovered({ stories, now, startAt = 1 }: { stories: StoryRow[]
       ) : (
         <ol className="mt-3">
           {stories.map((s, i) => (
-            <li key={s.id} className="flex gap-4 border-t border-ink/10 py-3.5">
+            <li key={s.id} className="group relative -mx-2 flex gap-4 rounded-xl border-t border-ink/10 px-2 py-3.5 transition hover:bg-white/60 active:scale-[0.99]">
               <span className="w-6 shrink-0 font-display text-3xl font-extrabold leading-none text-primary">{i + startAt}</span>
               <div>
-                <Link href={`/story/${s.id}`} className="text-[15px] font-bold leading-snug hover:text-primary">
+                <Link href={`/story/${s.id}`} className="text-[15px] font-bold leading-snug after:absolute after:inset-0 group-hover:text-primary">
                   {s.headline}
                 </Link>
                 <p className="mt-1 text-xs text-ink-2">

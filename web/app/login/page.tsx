@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/SubmitButton";
 import { signIn } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -36,9 +37,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             autoComplete="current-password"
             className="h-11 rounded-xl border border-line bg-ground px-3 text-base"
           />
-          <button type="submit" className="h-11 rounded-xl bg-primary font-semibold text-white hover:bg-primary-2">
+          <SubmitButton pendingLabel="Signing in…" className="h-11 rounded-xl bg-primary font-semibold text-white hover:bg-primary-2">
             Sign in
-          </button>
+          </SubmitButton>
         </form>
       </div>
     </main>

@@ -1,5 +1,6 @@
 import "server-only";
 import { cursorFilter, decodeCursor } from "@/lib/cursor";
+import { ilikePattern } from "@/lib/search";
 import type { TopicSlug } from "@/lib/topics";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -93,6 +94,19 @@ export async function listMostCovered(hours = 24, limit = 8, now: Date = new Dat
     .order("last_updated", { ascending: false })
     .limit(limit);
   if (error) throw new Error("Could not load stories");
+  return ((data ?? []) as RawStory[]).map(toStoryRow);
+}
+
+/** Stories whose headline contains the query, newest first. */
+export async function searchStories(q: string, limit = PAGE_SIZE): Promise<StoryRow[]> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("stories")
+    .select(STORY_COLUMNS)
+    .ilike("headline", ilikePattern(q))
+    .order("last_updated", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error("Could not search stories");
   return ((data ?? []) as RawStory[]).map(toStoryRow);
 }
 
