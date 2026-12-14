@@ -3,18 +3,15 @@
 import { redirect } from "next/navigation";
 import { isAllowedEmail } from "@/lib/auth";
 import { allowedEmail } from "@/lib/env";
-import { siteUrl } from "@/lib/site";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-export async function sendMagicLink(formData: FormData) {
+/** Email + password sign-in. Any failure gives the same message, so the page never reveals which part was wrong. */
+export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().slice(0, 254);
-  if (isAllowedEmail(email, allowedEmail())) {
-    const supabase = await createServerSupabase();
-    await supabase.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: false, emailRedirectTo: `${await siteUrl()}/auth/callback` },
-    });
-  }
-  // Same answer either way, so the page never reveals which email is allowed.
-  redirect("/login?sent=1");
+  const password = String(formData.get("password") ?? "").slice(0, 200);
+  if (!password || !isAllowedEmail(email, allowedEmail())) redirect("/login?error=1");
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) redirect("/login?error=1");
+  redirect("/");
 }

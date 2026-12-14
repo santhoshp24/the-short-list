@@ -12,7 +12,8 @@ sources:
   - {id: guardian, name: The Guardian, kind: guardian, url: "https://content.guardianapis.com/search", default_topic: world}
   - {id: currents, name: Currents, kind: currents, url: "https://api.currentsapi.services/v1/latest-news", default_topic: world}
   - {id: the-hindu, name: The Hindu, kind: rss, url: "https://www.thehindu.com/news/national/feeder/default.rss", default_topic: india}
-  - {id: indian-express, name: The Indian Express, kind: rss, url: "https://indianexpress.com/section/india/feed/", default_topic: india}
+  - {id: hindustan-times, name: Hindustan Times, kind: rss, url: "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml", default_topic: india}
+  - {id: theprint, name: ThePrint, kind: rss, url: "https://theprint.in/feed/", default_topic: india}
   - {id: gnews-delimitation, name: Google News, kind: rss, url: "https://news.google.com/rss/search?q=delimitation&hl=en-IN&gl=IN&ceid=IN:en", default_topic: india}
   - {id: the-verge, name: The Verge, kind: rss, url: "https://www.theverge.com/rss/index.xml", default_topic: ai-tech}
   - {id: techcrunch, name: TechCrunch, kind: rss, url: "https://techcrunch.com/feed/", default_topic: ai-tech}
