@@ -11,6 +11,7 @@ import httpx
 import yaml
 
 from shortlist.clean import canonical_url, clean_text, is_safe_url
+from shortlist.images import first_inline_image
 from shortlist.models import Article, SourceConfig, SourceResult
 
 USER_AGENT = "TheShortList/1.0 (+personal reader)"
@@ -91,6 +92,9 @@ def _rss_entry(cfg: SourceConfig, e) -> Article | None:
             if str(enc.get("type", "")).startswith("image/"):
                 image = enc.get("href")
                 break
+    if not image:
+        content = e.get("content") or []
+        image = first_inline_image(e.get("summary")) or (first_inline_image(content[0].get("value")) if content else None)
     return _article(cfg, e.get("link"), e.get("title"), e.get("summary"), published, image)
 
 

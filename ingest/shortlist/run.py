@@ -10,6 +10,7 @@ from shortlist import db
 from shortlist.embed import Embedder
 from shortlist.fetchers import fetch_source, load_sources, make_client
 from shortlist.group import assign_stories
+from shortlist.images import enrich_images
 from shortlist.models import Article, SourceConfig
 
 FETCH_WINDOW_HOURS = 48
@@ -46,6 +47,7 @@ def run_ingest(
         new = [a for url, a in fresh.items() if url not in seen]
         inserted = 0
         if new:
+            new = enrich_images(new, client)
             vectors = embedder.embed([f"{a.headline}. {a.snippet}" for a in new])
             embeddings = {a.url: v for a, v in zip(new, vectors)}
             assignments = assign_stories(list(zip(new, vectors)), db.recent_stories(conn, now), now)

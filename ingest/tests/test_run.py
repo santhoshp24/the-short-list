@@ -46,6 +46,8 @@ B_ITEMS = [
 
 
 def _run(db_url, sources):
+    # Article pages (looked up for sharing images) answer 404 in these tests.
+    respx.get(url__regex=r"https://[ab]\.example\.com/(?!rss$).*").mock(return_value=httpx.Response(404))
     with httpx.Client() as client:
         return run_ingest(db_url, sources, client, FakeEmbedder(), NOW)
 
@@ -138,6 +140,7 @@ def test_source_status_saved_even_if_storing_articles_fails(db_url):
     import pytest
 
     respx.get(FEED_A.url).mock(return_value=httpx.Response(200, text=rss(A_ITEMS)))
+    respx.get(url__regex=r"https://a\.example\.com/(?!rss$).*").mock(return_value=httpx.Response(404))
     with httpx.Client() as client, pytest.raises(RuntimeError):
         run_ingest(db_url, [FEED_A], client, BrokenEmbedder(), NOW)
     assert _count(db_url, "select count(*) from sources where id = 'feed-a' and last_success_at is not null") == 1
@@ -163,3 +166,14 @@ def test_future_dated_article_does_not_push_story_ahead_of_now(db_url):
     respx.get(FEED_A.url).mock(return_value=httpx.Response(200, text=rss(future)))
     _run(db_url, [FEED_A])
     assert _count(db_url, "select count(*) from stories where last_updated > '2026-12-13T12:00:00Z'") == 0
+
+
+@respx.mock
+def test_run_fills_missing_image_from_article_page(db_url):
+    respx.get(FEED_A.url).mock(return_value=httpx.Response(200, text=rss(A_ITEMS[:1])))
+    respx.get("https://a.example.com/gulf").mock(
+        return_value=httpx.Response(200, headers={"content-type": "text/html"}, text='<meta property="og:image" content="https://cdn.a.example.com/gulf.jpg">')
+    )
+    with httpx.Client() as client:
+        run_ingest(db_url, [FEED_A], client, FakeEmbedder(), NOW)
+    assert _count(db_url, "select count(*) from articles where image_url = 'https://cdn.a.example.com/gulf.jpg'") == 1
