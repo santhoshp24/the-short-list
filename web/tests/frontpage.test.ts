@@ -4,7 +4,7 @@ import type { StoryRow } from "@/lib/queries";
 import { TOPICS } from "@/lib/topics";
 
 const s = (id: string, topic: StoryRow["topic"] = "world", outletCount = 1): StoryRow => ({
-  id, topic, headline: `H${id}`, outletCount, lastUpdated: "2026-12-14T10:00:00Z", leadSource: "X", snippet: "", paywalled: false,
+  id, topic, headline: `H${id}`, outletCount, lastUpdated: "2026-12-14T10:00:00Z", leadSource: "X", snippet: "", paywalled: false, imageId: null,
 });
 
 describe("buildFrontPage", () => {
