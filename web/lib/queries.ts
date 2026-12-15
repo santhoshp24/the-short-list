@@ -1,6 +1,7 @@
 import "server-only";
 import { cursorFilter, decodeCursor } from "@/lib/cursor";
 import { ilikePattern } from "@/lib/search";
+import { pickImageId } from "@/lib/story-image";
 import type { TopicSlug } from "@/lib/topics";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -17,6 +18,8 @@ export type StoryRow = {
   leadSource: string;
   snippet: string;
   paywalled: boolean;
+  /** Article whose photo shows this story, served by /img/[id]; null when no article has one. */
+  imageId: string | null;
 };
 
 export type StoryArticle = {
@@ -34,9 +37,9 @@ export type StoryWithArticles = Omit<StoryRow, "leadSource" | "snippet" | "paywa
   articles: StoryArticle[];
 };
 
-type RawArticle = { id: string; headline: string; url: string; snippet: string; published_at: string; sources: SourceRef };
+type RawArticle = { id: string; headline: string; url: string; snippet: string; published_at: string; image_url: string | null; sources: SourceRef };
 
-const STORY_COLUMNS = "id, topic, headline, outlet_count, last_updated, articles(snippet, published_at, sources(name, paywalled))";
+const STORY_COLUMNS = "id, topic, headline, outlet_count, last_updated, articles(id, snippet, published_at, image_url, sources(name, paywalled))";
 
 type RawStory = {
   id: string;
@@ -48,7 +51,7 @@ type RawStory = {
 };
 
 function toStoryRow(s: RawStory): StoryRow {
-  const articles = ((s.articles ?? []) as Omit<RawArticle, "id" | "headline" | "url">[]).sort((a, b) =>
+  const articles = ((s.articles ?? []) as Omit<RawArticle, "headline" | "url">[]).sort((a, b) =>
     a.published_at.localeCompare(b.published_at),
   );
   const lead = articles[0];
@@ -61,6 +64,7 @@ function toStoryRow(s: RawStory): StoryRow {
     leadSource: lead?.sources?.name ?? "",
     snippet: lead?.snippet ?? "",
     paywalled: articles.some((a) => a.sources?.paywalled),
+    imageId: pickImageId(articles),
   };
 }
 
@@ -114,12 +118,13 @@ export async function getStory(id: string): Promise<StoryWithArticles | null> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("stories")
-    .select("id, topic, headline, outlet_count, last_updated, first_seen, articles(id, headline, url, snippet, published_at, sources(name, paywalled))")
+    .select("id, topic, headline, outlet_count, last_updated, first_seen, articles(id, headline, url, snippet, published_at, image_url, sources(name, paywalled))")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error("Could not load story");
   if (!data) return null;
-  const articles = ((data.articles ?? []) as unknown as RawArticle[])
+  const raw = (data.articles ?? []) as unknown as RawArticle[];
+  const articles = raw
     .map((a) => ({
       id: a.id,
       headline: a.headline,
@@ -137,6 +142,7 @@ export async function getStory(id: string): Promise<StoryWithArticles | null> {
     outletCount: data.outlet_count,
     lastUpdated: data.last_updated,
     firstSeen: data.first_seen,
+    imageId: pickImageId(raw),
     articles,
   };
 }

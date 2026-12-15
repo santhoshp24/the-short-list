@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { StoryImage } from "@/components/StoryImage";
 import { TopicTag } from "@/components/TopicTag";
 import type { StoryRow } from "@/lib/queries";
 import { ICONS, topicBySlug } from "@/lib/topics";
@@ -10,7 +11,10 @@ export function StoryCard({ story, now }: { story: StoryRow; now: Date }) {
   const others = story.outletCount - 1;
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary-2 active:translate-y-0 active:scale-[0.99]">
-      <div className="h-2" style={{ background: color }} />
+      <div className="relative">
+        <StoryImage imageId={story.imageId} topic={story.topic} className="aspect-video w-full transition duration-300 group-hover:scale-[1.02]" />
+        <div className="absolute inset-x-0 bottom-0 h-1.5" style={{ background: color }} />
+      </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2">
           <TopicTag topic={story.topic} />
