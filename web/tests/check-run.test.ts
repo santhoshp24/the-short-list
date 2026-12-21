@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- test doubles for loosely typed API shapes */
 import { describe, expect, it, vi } from "vitest";
 import { runCheck, type StreamFn } from "@/lib/check/run";
 
