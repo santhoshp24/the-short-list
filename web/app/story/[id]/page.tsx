@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import { StoryImage } from "@/components/StoryImage";
 import { TopicTag } from "@/components/TopicTag";
 import { getStory } from "@/lib/queries";
 import { requireUser } from "@/lib/supabase/server";
@@ -45,6 +46,9 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
           <Icon d={ICONS.target} size={16} />
           Check claims in this story
         </Link>
+        {story.imageId && (
+          <StoryImage imageId={story.imageId} topic={story.topic} priority className="aspect-video w-full rounded-3xl ring-1 ring-line" />
+        )}
         <section className="rounded-3xl bg-surface p-6 ring-1 ring-line">
           <h2 className="flex items-center gap-3 font-display text-2xl font-extrabold">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-teal">
