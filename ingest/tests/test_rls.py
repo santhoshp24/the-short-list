@@ -69,3 +69,71 @@ def test_saved_items_owner_only(db_url):
         act_as(c, "authenticated", OWNER, owner_uid)
         rows = c.execute("select headline from saved_items").fetchall()
     assert rows == [("Mine",)]
+
+
+def _new_check(c, uid: str) -> str:
+    conv = c.execute(
+        "insert into check_conversations(user_id, title) values (%s, 'GDP grew 8%%') returning id", (uid,)
+    ).fetchone()[0]
+    c.execute(
+        "insert into check_messages(conversation_id, user_id, role, content) values (%s, %s, 'user', 'GDP grew 8%%')",
+        (conv, uid),
+    )
+    return conv
+
+
+def test_owner_can_write_and_read_own_checks(db_url):
+    owner = str(uuid.uuid4())
+    _seed(db_url, owner, str(uuid.uuid4()))
+    with psycopg.connect(db_url) as c:
+        act_as(c, "authenticated", OWNER, owner)
+        _new_check(c, owner)
+        assert c.execute("select count(*) from check_conversations").fetchone()[0] == 1
+        row = c.execute("select role, verdicts, sources from check_messages").fetchone()
+        assert row == ("user", [], [])
+
+
+def test_other_users_cannot_see_checks(db_url):
+    owner = str(uuid.uuid4())
+    _seed(db_url, owner, str(uuid.uuid4()))
+    with psycopg.connect(db_url, autocommit=True) as c:
+        _new_check(c, owner)
+    with psycopg.connect(db_url) as c:
+        act_as(c, "authenticated", "stranger@example.com", str(uuid.uuid4()))
+        assert c.execute("select count(*) from check_conversations").fetchone()[0] == 0
+        assert c.execute("select count(*) from check_messages").fetchone()[0] == 0
+    with psycopg.connect(db_url) as c:
+        act_as(c, "authenticated", OWNER, str(uuid.uuid4()))  # allowed email, different account
+        assert c.execute("select count(*) from check_messages").fetchone()[0] == 0
+
+
+def test_cannot_insert_check_for_someone_else(db_url):
+    owner = str(uuid.uuid4())
+    _seed(db_url, owner, str(uuid.uuid4()))
+    with psycopg.connect(db_url) as c:
+        act_as(c, "authenticated", OWNER, owner)
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            c.execute("insert into check_conversations(user_id, title) values (%s, 'x')", (str(uuid.uuid4()),))
+
+
+def test_deleting_conversation_deletes_messages(db_url):
+    owner = str(uuid.uuid4())
+    _seed(db_url, owner, str(uuid.uuid4()))
+    with psycopg.connect(db_url) as c:
+        act_as(c, "authenticated", OWNER, owner)
+        conv = _new_check(c, owner)
+        c.execute("delete from check_conversations where id = %s", (conv,))
+        assert c.execute("select count(*) from check_messages").fetchone()[0] == 0
+
+
+def test_check_message_role_is_limited(db_url):
+    owner = str(uuid.uuid4())
+    _seed(db_url, owner, str(uuid.uuid4()))
+    with psycopg.connect(db_url) as c:
+        act_as(c, "authenticated", OWNER, owner)
+        conv = _new_check(c, owner)
+        with pytest.raises(psycopg.errors.CheckViolation):
+            c.execute(
+                "insert into check_messages(conversation_id, user_id, role, content) values (%s, %s, 'system', 'x')",
+                (conv, owner),
+            )
