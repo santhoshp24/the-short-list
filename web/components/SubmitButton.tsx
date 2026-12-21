@@ -7,10 +7,12 @@ export function SubmitButton({
   children,
   pendingLabel,
   className = "",
+  "aria-label": ariaLabel,
 }: {
   children: React.ReactNode;
   pendingLabel: string;
   className?: string;
+  "aria-label"?: string;
 }) {
   const { pending } = useFormStatus();
   return (
@@ -18,6 +20,7 @@ export function SubmitButton({
       type="submit"
       disabled={pending}
       aria-busy={pending}
+      aria-label={ariaLabel}
       className={`inline-flex items-center justify-center gap-2 transition active:scale-[0.97] disabled:cursor-wait disabled:opacity-80 ${className}`}
     >
       {pending && (
