@@ -49,4 +49,12 @@ describe("middleware", () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).not.toContain("unsafe-eval");
   });
+
+  it("answers API calls from signed-out visitors with 401, not a redirect", async () => {
+    getUser.mockResolvedValue({ data: { user: null } });
+    const res = await run("/api/check");
+    expect(res.status).toBe(401);
+    expect(res.headers.get("location")).toBeNull();
+    expect(await res.json()).toEqual({ error: "Sign in required" });
+  });
 });

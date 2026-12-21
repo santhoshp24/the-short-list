@@ -66,6 +66,15 @@ Also turn on **Settings → Code security → Secret scanning** and **Dependabot
 
 After that, the job runs by itself every 2 hours.
 
+### 6. Fact-check (optional, about 10 minutes)
+
+The Fact-check page checks political claims against official Indian sources (MoSPI, RBI, budgets, CAG, PIB) using Claude.
+
+1. Create an API key at [console.anthropic.com](https://console.anthropic.com) (Settings → API keys). Usage is billed per check; one check typically costs a few rupees.
+2. In Vercel → your project → Settings → Environment Variables, add `ANTHROPIC_API_KEY` with that key. **Do not** prefix it with `NEXT_PUBLIC_` — it must stay on the server. Optionally add `CHECK_MODEL` to use a different Claude model.
+3. In Supabase → SQL Editor, run `supabase/migrations/0002_fact_check.sql` (creates the private history tables).
+4. Redeploy in Vercel (Deployments → ⋯ → Redeploy). Then open **Fact-check** in the site header.
+
 ## Development
 
 ```bash

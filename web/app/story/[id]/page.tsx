@@ -39,6 +39,13 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
           </span>
         </div>
         <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">{story.headline}</h1>
+        <Link
+          href={`/check?story=${story.id}`}
+          className="inline-flex h-11 w-fit items-center gap-2 rounded-xl bg-green/40 px-4 text-sm font-semibold transition hover:bg-green/60 active:scale-[0.97]"
+        >
+          <Icon d={ICONS.target} size={16} />
+          Check claims in this story
+        </Link>
         {story.imageId && (
           <StoryImage imageId={story.imageId} topic={story.topic} priority className="aspect-video w-full rounded-3xl ring-1 ring-line" />
         )}

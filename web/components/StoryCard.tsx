@@ -37,6 +37,13 @@ export function StoryCard({ story, now }: { story: StoryRow; now: Date }) {
             <Icon d={ICONS.clock} size={14} />
             {timeAgoIST(new Date(story.lastUpdated), now)}
           </span>
+          <Link
+            href={`/check?story=${story.id}`}
+            className="relative z-10 ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg bg-soft px-2.5 text-[12px] font-semibold text-ink transition hover:bg-green/50 active:scale-[0.97]"
+          >
+            <Icon d={ICONS.target} size={13} />
+            Check claims
+          </Link>
         </div>
       </div>
     </article>
