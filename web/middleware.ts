@@ -26,7 +26,9 @@ export async function middleware(request: NextRequest) {
 
   const { data } = await supabase.auth.getUser();
   const access = decideAccess(request.nextUrl.pathname, data.user?.email, allowedEmail());
-  if (access !== "allow") {
+  if (access !== "allow" && request.nextUrl.pathname.startsWith("/api/")) {
+    response = NextResponse.json({ error: "Sign in required" }, { status: 401 });
+  } else if (access !== "allow") {
     const target = new URL("/login", request.url);
     if (access === "deny") target.searchParams.set("denied", "1");
     response = NextResponse.redirect(target);
