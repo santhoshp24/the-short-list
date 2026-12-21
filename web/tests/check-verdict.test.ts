@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseVerdicts, VERDICTS } from "@/lib/check/verdict";
+import { parseVerdicts, splitByVerdicts, VERDICTS } from "@/lib/check/verdict";
 
 describe("parseVerdicts", () => {
   it("lists the five labels in order", () => {
@@ -30,5 +30,27 @@ describe("parseVerdicts", () => {
   });
   it("ignores VERDICT mentioned mid-sentence", () => {
     expect(parseVerdicts("The VERDICT: False label means...").verdicts).toEqual([]);
+  });
+});
+
+describe("parseVerdicts — emphasis", () => {
+  it("reads bolded or punctuated labels", () => {
+    expect(parseVerdicts("VERDICT: **False**").verdicts).toEqual(["False"]);
+    expect(parseVerdicts("**VERDICT: Misleading**").verdicts).toEqual(["Misleading"]);
+    expect(parseVerdicts("**VERDICT:** _Accurate_.").verdicts).toEqual(["Accurate"]);
+    expect(parseVerdicts("**VERDICT: Misleading**\nText").body).toBe("Text");
+  });
+});
+
+describe("splitByVerdicts", () => {
+  it("pairs each verdict with the text that follows it", () => {
+    expect(splitByVerdicts("Intro\n\nVERDICT: False\nClaim A\n\nVERDICT: Accurate\nClaim B")).toEqual([
+      { verdict: null, body: "Intro" },
+      { verdict: "False", body: "Claim A" },
+      { verdict: "Accurate", body: "Claim B" },
+    ]);
+  });
+  it("returns the whole text when there are no verdicts", () => {
+    expect(splitByVerdicts("Just text")).toEqual([{ verdict: null, body: "Just text" }]);
   });
 });

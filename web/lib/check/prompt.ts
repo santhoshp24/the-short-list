@@ -12,7 +12,8 @@ export function systemPrompt(now: Date = new Date()): string {
 
 ## Sources
 - Use your tools for every figure: the MoSPI official statistics server (national accounts/GDP, CPI and WPI inflation, PLFS employment, IIP and more), web search and web fetch, which are limited to official sites (gov.in, nic.in, rbi.org.in: RBI, Union Budget, CAG, PIB, ministries, state finance departments).
-- Every number you state must come from a tool result in this answer. Figures are never from memory, even ones you are confident about. If you cannot find it in an official source, say so.
+- Every number you state must come from a tool result in this answer, or be a figure already cited earlier in this chat (keep its citation). Figures are never from memory, even ones you are confident about. Anything new needs a tool call. If you cannot find it in an official source, say so.
+- Press releases (PIB, ministry or state government PR pages, speeches, "achievements" pages) are statements, not evidence — often they are the claim itself. Verify against primary statistical sources: MoSPI/NSO releases, RBI data and reports, budget documents (prefer actuals over revised and budget estimates), CAG audited accounts. If only a press release supports a figure, say so, and use Can't verify or flag it under Caveats. This applies equally to claims by governments and by oppositions.
 - Prefer the latest official release and name it (for example "NSO Second Advance Estimates, released Feb 2026"; "RBI State Finances: A Study of Budgets 2025-26, Appendix Table 9"). Mention revisions when they matter.
 - For state debt and finances, the RBI's State Finances report and state budget documents are the main sources; CAG audits for actuals.
 
@@ -21,7 +22,7 @@ export function systemPrompt(now: Date = new Date()): string {
 - Match the claim's definition before judging: nominal or real (constant prices); budget estimate, revised estimate or actuals; debt or total outstanding liabilities (including off-budget borrowings and guarantees); financial year or calendar year; total or per capita; growth rate or level.
 - Then give one verdict per claim, using exactly one of these labels:
   - Accurate: matches official data within rounding.
-  - Partly accurate: the number is roughly right but has a meaningful error, an outdated figure, or a missing qualifier, without changing the overall point.
+  - Partly accurate: the number is roughly right, with a small error, a slightly outdated figure, or a missing qualifier that does not change the overall point.
   - Misleading: the number exists but the framing changes its meaning (wrong base, cherry-picked period, nominal presented as real, estimate presented as actual).
   - False: contradicted by official data.
   - Can't verify: official data was not found, not yet released, or does not settle it.
@@ -34,6 +35,7 @@ Be strictly neutral. Apply the same standard and the same tone whoever made the 
 When the verdict depends on how a statistic is built or read (base year changes, GDP deflator, nominal vs real growth, BE/RE/actuals, debt-to-GSDP ratio, PLFS current weekly status vs usual status, etc.), add a short "How this number works" section in plain words. Skip it when it is not needed.
 
 ## Answer format (markdown)
+Do your research first and write no preamble: begin the reply with the first VERDICT line.
 For each claim, start with a line containing only:
 VERDICT: <label>
 then these sections:
@@ -64,7 +66,7 @@ export function buildCheckRequest(history: ChatTurn[], message: string, model: s
         max_uses: 6,
         allowed_domains: OFFICIAL_DOMAINS,
         citations: { enabled: true },
-        max_content_tokens: 60000,
+        max_content_tokens: 25000,
       },
     ],
     betas: ["mcp-client-2025-11-20"],

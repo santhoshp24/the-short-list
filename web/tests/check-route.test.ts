@@ -117,4 +117,70 @@ describe("POST /api/check", () => {
     finish({ text: "done", content: [] });
     await reading;
   });
+
+  it("labels an answer that was cut off for length instead of passing it off as complete", async () => {
+    store.addMessage.mockReset().mockResolvedValue("m");
+    runCheck.mockResolvedValue({ text: "VERDICT: False\nHalf an ans", content: [], stopReason: "max_tokens" });
+    const ev = await events(await post({ message: "three claims" }));
+    const saved = store.addMessage.mock.calls.at(-1)?.[1];
+    expect(saved.content).toMatch(/^VERDICT: False\nHalf an ans\n\n> [\s\S]*cut off/);
+    expect(ev.filter(([t]) => t === "text").map(([, d]) => d.delta).join("")).toContain("cut off");
+    expect(ev.at(-1)?.[0]).toBe("done");
+  });
+
+  it("labels an answer the model declined to finish", async () => {
+    store.addMessage.mockReset().mockResolvedValue("m");
+    runCheck.mockResolvedValue({ text: "Partial", content: [], stopReason: "refusal" });
+    await events(await post({ message: "x" }));
+    expect(store.addMessage.mock.calls.at(-1)?.[1].content).toMatch(/declined to finish/);
+  });
+
+  it("gives each check a deadline under the platform's 300-second limit", async () => {
+    runCheck.mockResolvedValue({ text: "ok", content: [] });
+    store.addMessage.mockReset().mockResolvedValue("m");
+    await events(await post({ message: "x" }));
+    const opts = runCheck.mock.calls[0][3];
+    expect(opts.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("explains a check that ran out of time", async () => {
+    store.addMessage.mockReset().mockResolvedValue("m");
+    runCheck.mockRejectedValueOnce(Object.assign(new Error("timed out"), { name: "TimeoutError" }));
+    const ev = await events(await post({ message: "x" }));
+    expect(ev.at(-1)?.[1].message).toMatch(/took too long/);
+  });
+
+  it("frees a lock left behind by a check that never finished", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    runCheck.mockImplementationOnce(() => new Promise(() => {})); // never settles
+    const stuck = await post({ message: "one" });
+    void stuck.body?.getReader().read();
+    await vi.waitFor(() => expect(runCheck).toHaveBeenCalled());
+    expect((await post({ message: "two" })).status).toBe(409);
+    now.mockReturnValue(1_000_000 + 301_000);
+    runCheck.mockResolvedValueOnce({ text: "ok", content: [] });
+    store.addMessage.mockReset().mockResolvedValue("m");
+    const later = await post({ message: "three" });
+    expect(later.status).toBe(200);
+    await later.text();
+    now.mockRestore();
+  });
+
+  it("still finishes and saves the answer when the browser goes away mid-check", async () => {
+    store.addMessage.mockReset().mockImplementation(async (_sb: unknown, m: { role: string }) => (m.role === "user" ? "m-user" : "m-answer"));
+    let release!: () => void;
+    runCheck.mockImplementationOnce(async (_s: unknown, _p: unknown, onText: (d: string) => void) => {
+      onText("VERDICT: ");
+      await new Promise<void>((r) => (release = r));
+      onText("False"); // arrives after the tab closed
+      return { text: "VERDICT: False", content: [] };
+    });
+    const res = await post({ message: "x" });
+    const reader = res.body!.getReader();
+    await reader.read();
+    await reader.cancel();
+    release();
+    await vi.waitFor(() => expect(store.addMessage).toHaveBeenCalledTimes(2));
+    expect(store.addMessage.mock.calls[1][1]).toMatchObject({ role: "assistant", content: "VERDICT: False", verdicts: ["False"] });
+  });
 });

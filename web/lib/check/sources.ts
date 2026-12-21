@@ -25,6 +25,14 @@ export function collectSources(content: unknown[]): CheckSource[] {
   for (const block of content) {
     if (!isObj(block)) continue;
     if (block.type === "mcp_tool_use") usedMospi = true;
+    // A page or document the agent fetched (web fetch citations carry no URL, so the fetch result is the record).
+    if (block.type === "web_fetch_tool_result" && isObj(block.content) && block.content.type === "web_fetch_result") {
+      const u = httpsUrl(block.content.url);
+      const doc = isObj(block.content.content) ? block.content.content : {};
+      if (u && !seen.has(u.href)) {
+        seen.set(u.href, { url: u.href, title: typeof doc.title === "string" && doc.title.trim() ? doc.title.trim() : u.hostname });
+      }
+    }
     const citations = Array.isArray(block.citations) ? block.citations : [];
     for (const c of citations) {
       if (!isObj(c)) continue;

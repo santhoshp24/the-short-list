@@ -2,7 +2,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { VerdictBadge } from "@/components/check/VerdictBadge";
 import type { CheckSource } from "@/lib/check/sources";
-import { parseVerdicts } from "@/lib/check/verdict";
+import { splitByVerdicts } from "@/lib/check/verdict";
 
 function safeHttps(href: string | undefined): string | null {
   if (!href) return null;
@@ -28,21 +28,25 @@ const components: Components = {
 
 /** An agent answer: verdict badges, then the markdown body (no raw HTML, https links only), then the cited sources. */
 export function Answer({ content, sources }: { content: string; sources: CheckSource[] }) {
-  const { verdicts, body } = parseVerdicts(content);
+  const sections = splitByVerdicts(content);
   return (
     <div className="flex flex-col gap-3">
-      {verdicts.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {verdicts.map((v, i) => (
-            <VerdictBadge key={i} verdict={v} />
-          ))}
-        </div>
-      )}
-      <div className="answer text-[15px] leading-relaxed text-ink-2">
-        <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml urlTransform={(u) => u} components={components}>
-          {body}
-        </ReactMarkdown>
-      </div>
+      {sections.map((section, i) => (
+        <section key={i} className="flex flex-col gap-3">
+          {section.verdict && (
+            <div>
+              <VerdictBadge verdict={section.verdict} />
+            </div>
+          )}
+          {section.body && (
+            <div className="answer text-[15px] leading-relaxed text-ink-2">
+              <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml urlTransform={(u) => u} components={components}>
+                {section.body}
+              </ReactMarkdown>
+            </div>
+          )}
+        </section>
+      ))}
       {sources.length > 0 && (
         <div className="rounded-xl bg-soft p-3">
           <p className="text-xs font-bold uppercase tracking-wide text-muted">Pages it actually read</p>

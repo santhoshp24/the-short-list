@@ -48,3 +48,12 @@ describe("Answer", () => {
     expect(out).toContain('href="https://pib.gov.in/b"');
   });
 });
+
+describe("Answer — several claims", () => {
+  it("puts each badge above its own claim", () => {
+    const out = html(<Answer content={"VERDICT: False\nClaim about debt\n\nVERDICT: Accurate\nClaim about GDP"} sources={[]} />);
+    const order = ["False", "Claim about debt", "Accurate", "Claim about GDP"].map((s) => out.indexOf(s));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+});

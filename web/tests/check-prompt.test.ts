@@ -44,3 +44,20 @@ describe("systemPrompt", () => {
     expect(p).toContain("22 December 2026");
   });
 });
+
+describe("systemPrompt — grounding rules", () => {
+  const p = systemPrompt();
+  it("treats press releases as claims, not evidence", () => {
+    expect(p).toMatch(/press releases?[^.]*are statements, not evidence/i);
+  });
+  it("lets follow-ups reuse figures already cited in the chat", () => {
+    expect(p).toMatch(/already cited earlier in this chat/i);
+  });
+  it("defines Partly accurate as a small error", () => {
+    expect(p).toMatch(/Partly accurate: [^\n]*small error/);
+  });
+  it("keeps fetched documents to a size that fits", () => {
+    const fetch = (buildCheckRequest([], "x", "m").tools as { type: string; max_content_tokens?: number }[]).find((t) => t.type.startsWith("web_fetch"));
+    expect(fetch?.max_content_tokens).toBe(25000);
+  });
+});
