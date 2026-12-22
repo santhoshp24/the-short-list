@@ -60,3 +60,26 @@ describe("fetchImage", () => {
     expect(await fetchImage("https://cdn.com/a.jpg", vi.fn().mockResolvedValue(new Response("", { status: 404 })))).toBeNull();
   });
 });
+
+describe("fetchImage — failure reasons for the logs", () => {
+  const reasons = async (f: ReturnType<typeof vi.fn>, url = "https://cdn.com/a.jpg") => {
+    const seen: string[] = [];
+    await fetchImage(url, f as unknown as typeof fetch, (r) => seen.push(r));
+    return seen;
+  };
+  it("names the status when the publisher refuses", async () => {
+    expect(await reasons(vi.fn().mockResolvedValue(new Response("", { status: 403 })))).toEqual(["status 403"]);
+  });
+  it("names the type when it isn't a photo", async () => {
+    const html = new Response("<html>", { headers: { "content-type": "text/html" } });
+    expect(await reasons(vi.fn().mockResolvedValue(html))).toEqual(["type text/html"]);
+  });
+  it("names unsafe addresses, oversize files and network errors", async () => {
+    expect(await reasons(vi.fn(), "http://cdn.com/a.jpg")).toEqual(["unsafe url"]);
+    expect(await reasons(vi.fn().mockResolvedValue(jpeg(5 * 1024 * 1024 + 1)))).toEqual(["too large"]);
+    expect(await reasons(vi.fn().mockRejectedValue(Object.assign(new Error("x"), { name: "TimeoutError" })))).toEqual(["error TimeoutError"]);
+  });
+  it("says nothing when the photo loads", async () => {
+    expect(await reasons(vi.fn().mockResolvedValue(jpeg(10)))).toEqual([]);
+  });
+});

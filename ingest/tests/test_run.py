@@ -177,3 +177,16 @@ def test_run_fills_missing_image_from_article_page(db_url):
     with httpx.Client() as client:
         run_ingest(db_url, [FEED_A], client, FakeEmbedder(), NOW)
     assert _count(db_url, "select count(*) from articles where image_url = 'https://cdn.a.example.com/gulf.jpg'") == 1
+
+
+@respx.mock
+def test_logs_how_many_new_articles_have_pictures_per_source(db_url, capsys):
+    respx.get(FEED_A.url).mock(return_value=httpx.Response(200, text=rss(A_ITEMS[:2])))
+    respx.get("https://a.example.com/gulf").mock(
+        return_value=httpx.Response(200, headers={"content-type": "text/html"}, text='<meta property="og:image" content="https://cdn.a.example.com/gulf.jpg">')
+    )
+    respx.get(url__regex=r"https://a\.example\.com/(?!rss$|gulf$).*").mock(return_value=httpx.Response(404))
+    with httpx.Client() as client:
+        run_ingest(db_url, [FEED_A], client, FakeEmbedder(), NOW)
+    out = capsys.readouterr().out
+    assert f"pictures {FEED_A.id:22} 1/2 (1 from article pages)" in out
