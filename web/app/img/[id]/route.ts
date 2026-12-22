@@ -17,7 +17,14 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const { data } = await supabase.from("articles").select("image_url").eq("id", id).maybeSingle();
   if (!data?.image_url) return new Response(null, { status: 404 });
 
-  const image = await fetchImage(data.image_url);
+  // Logs only the site's name and the reason, never the full link.
+  const image = await fetchImage(data.image_url, fetch, (reason) => {
+    let host = "unknown host";
+    try {
+      host = new URL(data.image_url).hostname;
+    } catch {}
+    console.warn(`image fetch failed: ${host} ${reason}`);
+  });
   if (!image) return new Response(null, { status: 502 });
   return new Response(image.body, {
     headers: {

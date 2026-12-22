@@ -27,6 +27,17 @@ def _scrub(message: str | None) -> str | None:
     return message
 
 
+def _log_pictures(articles, from_feed: set[str]) -> None:
+    """One line per source: how many new articles have a picture, and how many of those came from article pages."""
+    by_source: dict[str, list] = {}
+    for a in articles:
+        by_source.setdefault(a.source_id, []).append(a)
+    for source_id, items in sorted(by_source.items()):
+        found = sum(1 for a in items if a.image_url)
+        from_pages = sum(1 for a in items if a.image_url and a.url not in from_feed)
+        print(f"pictures {source_id:22} {found}/{len(items)} ({from_pages} from article pages)")
+
+
 def run_ingest(
     db_url: str, sources: list[SourceConfig], client: httpx.Client, embedder: Embedder, now: datetime
 ) -> int:
@@ -47,7 +58,9 @@ def run_ingest(
         new = [a for url, a in fresh.items() if url not in seen]
         inserted = 0
         if new:
+            from_feed = {a.url for a in new if a.image_url}
             new = enrich_images(new, client)
+            _log_pictures(new, from_feed)
             vectors = embedder.embed([f"{a.headline}. {a.snippet}" for a in new])
             embeddings = {a.url: v for a, v in zip(new, vectors)}
             assignments = assign_stories(list(zip(new, vectors)), db.recent_stories(conn, now), now)
