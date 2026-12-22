@@ -9,7 +9,7 @@ import { ICONS } from "@/lib/topics";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 sm:gap-x-6 sm:px-8">
         <Link href="/" className="flex flex-col leading-tight transition active:scale-[0.98]">
           <span className="font-display text-2xl font-extrabold tracking-tight">
