@@ -1,0 +1,28 @@
+import { LeadStory } from "@/components/LeadStory";
+import { SectionHeader } from "@/components/SectionHeader";
+import { StoryFeed } from "@/components/StoryFeed";
+import { ECONOMIST, PAGE_SIZE, listStories } from "@/lib/queries";
+import { requireUser } from "@/lib/supabase/server";
+import { ICONS } from "@/lib/topics";
+
+/** Everything from your Economist subscription feeds (Latest, Leaders, Asia, Middle East & Africa, Finance, Science), newest first. */
+export default async function EconomistPage({ searchParams }: { searchParams: Promise<{ cursor?: string }> }) {
+  await requireUser();
+  const { cursor } = await searchParams;
+  const stories = await listStories(null, cursor, PAGE_SIZE, { source: ECONOMIST });
+  const now = new Date();
+  const lead = cursor ? null : (stories[0] ?? null);
+  const rest = cursor ? stories : stories.slice(1);
+  return (
+    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:px-8">
+      <SectionHeader title="The Economist" icon={ICONS.news} accent="#D9959B" subtitle="Your subscription feed, newest first" />
+      {stories.length === 0 && (
+        <p className="rounded-2xl bg-surface p-8 text-center text-muted ring-1 ring-line">
+          No Economist stories yet. The next update runs within two hours.
+        </p>
+      )}
+      {lead && <LeadStory story={lead} now={now} />}
+      <StoryFeed stories={rest} basePath="/economist" pageEnd={stories.length === PAGE_SIZE ? stories[stories.length - 1] : null} />
+    </main>
+  );
+}

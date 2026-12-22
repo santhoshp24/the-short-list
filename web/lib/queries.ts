@@ -40,6 +40,12 @@ export type StoryWithArticles = Omit<StoryRow, "leadSource" | "snippet" | "paywa
 type RawArticle = { id: string; headline: string; url: string; snippet: string; published_at: string; image_url: string | null; sources: SourceRef };
 
 const STORY_COLUMNS = "id, topic, headline, outlet_count, last_updated, articles(id, snippet, published_at, image_url, sources(name, paywalled))";
+/** Same columns, but only stories with an article from the filtered source — and only that source's articles embedded. */
+const STORY_COLUMNS_BY_SOURCE =
+  "id, topic, headline, outlet_count, last_updated, articles!inner(id, snippet, published_at, image_url, sources!inner(name, paywalled))";
+
+/** Source name used for the Economist's feeds (all six sections share it). */
+export const ECONOMIST = "The Economist";
 
 type RawStory = {
   id: string;
@@ -69,15 +75,21 @@ function toStoryRow(s: RawStory): StoryRow {
 }
 
 /** Newest stories first, optionally for one topic. `cursor` comes from encodeCursor() on the previous page's last story. */
-export async function listStories(topic: TopicSlug | null, cursor?: string, limit: number = PAGE_SIZE): Promise<StoryRow[]> {
+export async function listStories(
+  topic: TopicSlug | null,
+  cursor?: string,
+  limit: number = PAGE_SIZE,
+  { source }: { source?: string } = {},
+): Promise<StoryRow[]> {
   const supabase = await createServerSupabase();
   let query = supabase
     .from("stories")
-    .select(STORY_COLUMNS)
+    .select(source ? STORY_COLUMNS_BY_SOURCE : STORY_COLUMNS)
     .order("last_updated", { ascending: false })
     .order("id", { ascending: false })
     .limit(limit);
   if (topic) query = query.eq("topic", topic);
+  if (source) query = query.eq("articles.sources.name", source);
   const after = decodeCursor(cursor);
   if (after) query = query.or(cursorFilter(after));
   const { data, error } = await query;

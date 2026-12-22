@@ -4,9 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { ICONS, TOPICS } from "@/lib/topics";
-
-const TABS = [{ href: "/", short: "For you", icon: ICONS.star }, ...TOPICS.map((t) => ({ href: `/topic/${t.slug}`, short: t.short, icon: t.icon }))];
+import { TABS } from "@/lib/tabs";
 
 /** All tabs visible on wide screens; on phones they swipe sideways with no scroll bar. A tapped tab lights up at once. */
 export function TopicTabs() {
