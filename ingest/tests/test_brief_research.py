@@ -1,6 +1,8 @@
+import inspect
 import json
 from datetime import date
 
+import anthropic
 import pytest
 
 from shortlist.brief.research import DEFAULT_FOCUS, EDITION_SCHEMA, TOOLS, BriefError, Spend, research, write_up
@@ -83,3 +85,12 @@ def test_write_up_asks_once_more_when_the_format_is_missed():
 def test_write_up_that_is_cut_off_fails():
     with pytest.raises(BriefError, match="max_tokens"):
         write_up(FakeClient(reply(text('{"findings": ['), stop="max_tokens")), "m", "n", Spend())
+
+
+def test_every_request_field_exists_in_the_real_client():
+    client = FakeClient(reply(text("Notes")), reply(text("{}")))
+    ask(client)
+    write_up(client, "m", "n", Spend())
+    known = inspect.signature(anthropic.Anthropic(api_key="x").beta.messages.stream).parameters
+    for request in client.requests:
+        assert set(request) <= set(known)

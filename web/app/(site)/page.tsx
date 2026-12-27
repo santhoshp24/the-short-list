@@ -1,16 +1,19 @@
+import { BriefStrip } from "@/components/brief/BriefStrip";
 import { LeadStory } from "@/components/LeadStory";
 import { MostCovered } from "@/components/MostCovered";
 import { SectionHeader } from "@/components/SectionHeader";
 import { StoryCard } from "@/components/StoryCard";
+import { getHomeBrief } from "@/lib/brief/store";
 import { buildFrontPage } from "@/lib/frontpage";
 import { listMostCovered, listStories } from "@/lib/queries";
-import { requireUser } from "@/lib/supabase/server";
+import { createServerSupabase, requireUser } from "@/lib/supabase/server";
 import { ICONS, TOPICS } from "@/lib/topics";
 
 export default async function Home() {
   await requireUser();
   const now = new Date();
-  const [latest, mostCovered, ...perTopic] = await Promise.all([
+  const [brief, latest, mostCovered, ...perTopic] = await Promise.all([
+    createServerSupabase().then((sb) => getHomeBrief(sb, now)),
     listStories(null, undefined, 20),
     listMostCovered(24, 8, now),
     ...TOPICS.map((t) => listStories(t.slug, undefined, 6)),
@@ -35,6 +38,8 @@ export default async function Home() {
             </div>
           </div>
         )}
+
+        {brief && <BriefStrip edition={brief} />}
 
         {page.latest.length > 0 && (
           <section>
