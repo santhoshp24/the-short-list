@@ -3,6 +3,7 @@
 A private news site: the day's news from RSS feeds and open news APIs, grouped into stories and sorted by topic. Only your account can sign in, with email and password.
 
 - `ingest/` runs every 2 hours on GitHub Actions. It fetches sources, cleans and de-duplicates articles, groups them into stories and writes them to Supabase.
+- `ingest/shortlist/brief/` runs every Friday. It researches the web with Claude and writes the week's AI Brief.
 - `web/` is the site (Next.js, hosted on Vercel). It reads from Supabase with row-level security.
 - `supabase/migrations/` holds the database schema and security rules.
 
@@ -74,6 +75,23 @@ The Fact-check page checks political claims against official Indian sources (MoS
 2. In Vercel → your project → Settings → Environment Variables, add `ANTHROPIC_API_KEY` with that key. **Do not** prefix it with `NEXT_PUBLIC_` — it must stay on the server. Optionally add `CHECK_MODEL` to use a different Claude model.
 3. In Supabase → SQL Editor, run `supabase/migrations/0002_fact_check.sql` (creates the private history tables).
 4. Redeploy in Vercel (Deployments → ⋯ → Redeploy). Then open **Fact-check** in the site header.
+
+### 7. AI Brief (optional, about 10 minutes)
+
+The AI Brief tab holds a weekly edition that the app researches and writes itself: new reports and articles on AI agents for Power BI and Microsoft Fabric, each with its uses, limits, an experiment and source links.
+
+1. In Supabase → SQL Editor, run `supabase/migrations/0003_ai_brief.sql`.
+2. At [console.anthropic.com](https://console.anthropic.com), create a workspace for this job and set a monthly spending limit on it, for example $20. Create an API key in that workspace. An edition costs roughly $1 to $4, and the job makes at most three attempts a week by itself.
+3. In this repo → **Settings → Secrets and variables → Actions**, add the secret `ANTHROPIC_API_KEY` with that key.
+4. **Actions → AI Brief → Run workflow.** It can take a while, and stops itself after 45 minutes. The log shows counts and the cost, never the findings, because this repo's logs are public.
+5. Open the **AI Brief** tab. "What this brief looks for" at the bottom changes what the next edition covers.
+
+After that, a new edition arrives on Friday after 8:00, India time. GitHub sometimes skips a scheduled run, so the job also checks after each news run and catches up. If three attempts fail, the tab says so, and running the workflow by hand tries again.
+
+- **Cheaper model:** add a repository variable (same page, **Variables** tab) named `BRIEF_MODEL` with the value `claude-sonnet-5-6`. Its tokens cost half as much as the default, `claude-opus-5-6`.
+- **Cost so far:** in the SQL Editor, `select edition_day, status, attempts, cost_usd, model from ai_briefs order by edition_day desc;`
+- **Data:** the job sends Claude your focus text and the links of earlier editions. Anthropic keeps requests to Claude Opus 5.6 for 30 days.
+- If Claude declines a request, Anthropic's API retries it on a fallback model. The `model` column names every model that was used.
 
 ## Development
 

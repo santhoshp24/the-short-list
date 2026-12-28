@@ -1,0 +1,37 @@
+name: AI Brief
+
+# Friday 08:03 in India. GitHub often skips a scheduled run, so this also checks after every news run and makes the
+# edition if it is missing. A check that finds nothing to do ends without calling Claude.
+on:
+  schedule:
+    - cron: "33 2 * * 5"
+  workflow_run:
+    workflows: ["Ingest news"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-brief
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ingest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: astral-sh/setup-uv@e92bafb6253dcd438e0484186d7669ea7a8ca1cc # v6.4.3
+      - name: Install
+        run: uv sync --frozen --no-dev --python 3.12
+      - name: Make this week's edition if it is missing
+        run: uv run --no-dev python -m shortlist.brief.run ${{ github.event_name == 'workflow_dispatch' && '--by-hand' || '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BRIEF_MODEL: ${{ vars.BRIEF_MODEL }}
